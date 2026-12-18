@@ -4,7 +4,7 @@
 
 | 目标 | 从这里开始 |
 |---|---|
-| 新建自己的控制器 | [Template](https://github.com/vLLM-HUST/ride-controller-template) 的 policy.py |
+| 新建自己的控制器 | [Template](https://github.com/vLLM-HUST/ride-controller-template/tree/263502ee07f49e5b183ba531370593acee321212) 的 policy.py |
 | 查看 RIDE SDK | [公开 API](https://github.com/vLLM-HUST/ride/tree/e691386bb18f61354161a216326fc4448b8c6b57/src/ride/sdk) 随 ride-control-plane 0.3.4 安装，导入名为 ride.sdk |
 | 将两种策略串起来 | [管理进程、并发控制、路由、双后端](https://github.com/vLLM-HUST/ride/blob/e691386bb18f61354161a216326fc4448b8c6b57/docs/guides/FIRST_CONTROLLER.md) |
 
