@@ -1,4 +1,4 @@
-> 部署必须复用已有 RayCluster，不创建 Coder 模板／工作区。[统一边界规范](https://github.com/vLLM-HUST/ride/blob/main/docs/DEPLOYMENT_POLICY.md)。CPU 测试仅作前置检查，真实 NPU 端到端证据见 results/npu-20261011/summary.json。
+> 部署必须复用已有 RayCluster，不创建 Coder 模板／工作区。[统一边界规范](https://github.com/vLLM-HUST/ride/blob/main/docs/reference/DEPLOYMENT_POLICY.md)。CPU 测试仅作前置检查，真实 NPU 端到端证据见 results/npu-20261011/summary.json。
 
 # RIDE Controller 开发规范
 
@@ -69,6 +69,15 @@ RIDE 只有在 Ray Job RUNNING 且 `controller_ready is True` 时将该实例标
 
 ## 3. 如何部署与管理
 
+推荐从 [SDK 示例](https://github.com/vLLM-HUST/ride/blob/e691386bb18f61354161a216326fc4448b8c6b57/docs/guides/FIRST_CONTROLLER.md#ray) 生成两份文件。
+
+- controller.json 固定业务配置。必填 schema、id、role、endpoint、state_file 和 backend，role 为 demo。max_concurrency 默认 1。
+- instance.json 交给 `ride start controller demo --name NAME --config instance.json`，包含相同的 endpoint、controller.json 的绝对路径 configuration 及文件字节的 configuration_sha256。NAME 与 id 一致。
+- 只要出现配置路径或摘要，适配器就强制校验两者。后端与并发参数只能出现在业务配置里。启动时按 endpoint 绑定监听地址。不要用 --port 覆盖监听配置。
+- 旧脚本的平铺参数仍走 [legacy.py](src/ride_controller_demo/legacy.py)。它只检查服务类型、后端与并发值，不具备冻结配置的身份保证。
+
+### 兼容旧脚本的部署命令
+
 先安装 RIDE 和 Controller 包。Controller 依赖必须在实际执行节点可用，
 也可以通过 Ray runtime_env 提供。管理进程运行在自己的工作区：
 
@@ -126,17 +135,17 @@ python scripts/acceptance.py --endpoint http://CONTROLLER_HOST:9012 \
 日志、重复启动、停止和恢复，见 [结果](results/acceptance.json) 与 [原始日志](results/cloud.log)。
 该次 Demo 验收没有验证管理进程重启、Web UI、模型推理或策略性能；这些不能称为 PASS。
 
-RIDE 目前没有通用策略 SDK、插件安全隔离、版本协商、自动服务发现或高可用。
+RIDE 0.3.4 提供配置、身份、操作记录和客户端 SDK，模型管理调用可检查协议和服务能力。插件自行实现策略，运行环境仍需自行隔离。
 适配器属于工作区可信代码。RIDE listener 应限制在工作区内，云端访问使用 owner-only 入口。
 
 实现参考：[适配器](src/ride_controller_demo/adapter.py)、[进程入口](src/ride_controller_demo/__main__.py)。
-框架接入指南：[RIDE Controller Development](https://github.com/vLLM-HUST/ride/blob/main/docs/CONTROLLER_DEVELOPMENT.md)。
+框架接入指南：[RIDE Controller Development](https://github.com/vLLM-HUST/ride/blob/main/docs/guides/CONTROLLER_DEVELOPMENT.md)。
 总体设计：[RIDE 控制面设计文档（飞书）](https://ocnkis1vvvv6.feishu.cn/docx/CrCpd4KP8oM89pxtieyc0VnnnEf)。
 本仓库的开发规范以代码与已执行验收为准；飞书中的历史规划不代表全部已实现。
 
 ## Coding agent 必须遵循的执行规程
 
-遵守 [统一验收规程](https://github.com/vLLM-HUST/ride/blob/main/docs/ACCEPTANCE_PROCEDURE.md)。
+遵守 [统一验收规程](https://github.com/vLLM-HUST/ride/blob/main/docs/reference/ACCEPTANCE_PROCEDURE.md)。
 先冻结计划、动作、预期和门禁，再执行；每项保留命令、实际结果与证据哈希。
 现有脚本不自动覆盖全部负例、管理接管或性能；缺失项不得从整体 PASS 推断。
 用户明确授权新建共用 RayCluster 时可建立一个，不得扩大到新 Coder 模板或工作区。

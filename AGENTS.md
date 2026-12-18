@@ -1,6 +1,6 @@
 # RIDE project execution rules
 
-Read https://github.com/vLLM-HUST/ride/blob/main/docs/DEPLOYMENT_POLICY.md before deployment or acceptance.
+Read https://github.com/vLLM-HUST/ride/blob/main/docs/reference/DEPLOYMENT_POLICY.md before deployment or acceptance.
 Reuse an existing RayCluster; deliver installation and deployment commands/scripts.
 Do not create Coder templates/workspaces, RayClusters, gateways or PVCs as a side effect of app acceptance.
 A platform resource change requires explicit authorization for that concrete change.
@@ -10,5 +10,5 @@ End-to-end acceptance requires real NPU vLLM requests, actual Controller action,
 Web UI is optional, never a prerequisite to delivering CLI deployment.
 Preserve historical evidence but label obsolete infrastructure procedures as historical.
 
-Mandatory procedure: https://github.com/vLLM-HUST/ride/blob/main/docs/ACCEPTANCE_PROCEDURE.md .
+Mandatory procedure: https://github.com/vLLM-HUST/ride/blob/main/docs/reference/ACCEPTANCE_PROCEDURE.md .
 Freeze plan/expected outcomes before execution; record each action and raw evidence. Existing Demo scripts do not cover every gate automatically. Missing negative/adoption evidence must remain NOT_RUN.
