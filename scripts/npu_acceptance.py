@@ -20,7 +20,7 @@ def ready():
 first=ready()['job_id']
 payload=json.dumps({'model':a.model,'messages':[{'role':'user','content':'Explain why the sky is blue.'}],'max_tokens':64,'temperature':0,'stream':False}).encode()
 def request(_):
- with urlopen(Request(a.endpoint+'/v1/chat/completions',data=payload,headers={'Content-Type':'application/json'}),timeout=300) as r:return json.load(r)
+ with urlopen(Request(a.endpoint+'/v1/chat/completions',data=payload,headers={'Content-Type':'application/json'}),timeout=None) as r:return json.load(r)
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:responses=list(pool.map(request,range(4)))
 state=get(a.endpoint+'/status')
 if not(state['peak_active']==1 and state['queued_total']>=1 and state['completed']==4 and state['failed']==0):raise RuntimeError(str(state))

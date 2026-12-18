@@ -3,7 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "ride-controller-demo"
-version = "0.1.0"
+version = "0.2.0"
+dependencies = ["ride-control-plane==0.3.4"]
 requires-python = ">=3.10"
 description = "Minimal independent Controller for the RIDE control plane"
 [project.entry-points."ride.controllers"]
