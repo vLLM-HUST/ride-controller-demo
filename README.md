@@ -1,51 +1,38 @@
-> 部署必须复用已有 RayCluster，不创建 Coder 模板／工作区。[统一边界规范](https://github.com/vLLM-HUST/ride/blob/main/docs/DEPLOYMENT_POLICY.md)。CPU 测试仅作前置检查，真实 NPU 端到端证据见 results/npu-20261011/summary.json。
+# RIDE Controller Demo · 观察并发与排队
 
-# RIDE Controller Demo
+两个请求同时到达，并发上限为 1。第一个还在等待后端时，第二个在哪里？这个插件把等待、执行和完成分别记入 `/status`，便于对照控制动作和实际结果。
 
-独立 Controller 开发模板。RIDE 是控制平面，Ray 是执行底座；本仓库只实现一个
-可观察的 Controller 进程，提供非流式请求并发限制与排队，转发到真实模型后端；不宣称性能收益。
+| 目标 | 从这里开始 |
+|---|---|
+| 新建自己的控制器 | [Template](https://github.com/vLLM-HUST/ride-controller-template) 的 policy.py |
+| 查看 RIDE SDK | [公开 API](https://github.com/vLLM-HUST/ride/tree/e691386bb18f61354161a216326fc4448b8c6b57/src/ride/sdk) 随 ride-control-plane 0.3.4 安装，导入名为 ride.sdk |
+| 将两种策略串起来 | [管理进程、并发控制、路由、双后端](https://github.com/vLLM-HUST/ride/blob/e691386bb18f61354161a216326fc4448b8c6b57/docs/guides/FIRST_CONTROLLER.md) |
 
-完整规范见 [RIDE Controller 开发规范](DEVELOPMENT.md)，包含系统分层、适配器接口、部署和验收标准。
+## 在本机制造一次排队
 
-## 安装与部署
+Linux 或 WSL，Python 3.10+ 和 Git。在本仓库根目录执行。
 
-使用 RIDE main（适配器支持从提交 8023739 起提供），在 RIDE 仓库安装 `.[ray]`。
-在管理进程和 Ray 执行节点安装本包，再启动或重启 RIDE 管理进程以发现适配器。
-
-```sh
-python -m pip install .
-ride start --ray-address http://RAY_HEAD:8265
-# 另一个工作区终端
-ride start controller demo --name demo-main \
-  --endpoint http://CONTROLLER_HOST:9012 --port 9012 --num-cpus 0.1 --num-gpus 0
-ride describe controller demo-main
-ride logs controller demo-main
-ride stop controller demo-main
-ride start controller demo-main
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+export NO_PROXY="127.0.0.1,localhost,${no_proxy:-${NO_PROXY:-}}"
+export no_proxy="$NO_PROXY"
+python -m pip install -r requirements.txt .
+python -c 'import ride.sdk as s; print(s.__file__, s.PROTOCOL_VERSION)'
+python -m unittest discover -s tests -v
 ```
 
-多节点时 endpoint 必须与实际执行节点匹配，用 `--resources` 明确节点资源约束。
-当前 RIDE 不自动分配服务地址和端口。依赖可通过 Ray runtime_env 提供。
+[测试](tests/test_demo.py) 在本机启动独立 Controller 和可暂停的 HTTP 后端，检查配置摘要与实例绑定。它让第一条请求停在后端，等到 `active=1, waiting=1` 再释放。结束时应看到 `peak_active=1, queued_total=1, completed=2, failed=0`。另一个用例覆盖旧启动方式。
 
-## 开发位置
+## 从代码到部署
 
-- `__main__.py`：你的 Controller 服务与策略；独立进程，日志输出到标准输出。
-- `adapter.py`：配置校验、进程命令、类型专用健康与身份探测。
-- `pyproject.toml`：通过 `ride.controllers` 注册类型 `demo`。
+- [adapter.py](src/ride_controller_demo/adapter.py) 继承 PythonControllerAdapter，复用 SDK 生成命令和核验进程身份。在新配置中指定 backend 和 max_concurrency。
+- [进程入口](src/ride_controller_demo/__main__.py) 加载冻结配置，信号量决定请求立即执行还是等待。只接受非流式请求。转发不设业务超时，不重试，后端长时间不返回会占住并发名额。
+- [部署与配置](DEVELOPMENT.md) 说明将实例交给 RIDE 托管的方式。连接已有 Ray 集群前先检查管理端和执行端的插件版本、配置路径、监听地址与端口。管理服务不转发模型请求。
 
-将包名、注册类型、实际身份一起修改；不要复制 Request Throttling 的专用状态接口。
-适配器提供 `command(spec) -> str` 和 `probe(spec) -> dict`，探测结果中的
-`controller_ready` 必须是布尔值。异常由 RIDE 显示为探测失败。
-进程生命周期与 Job ID 管理由 RIDE 承担，不要在 Controller 中操作集群。
+## 历史脚本与实机记录
 
-## 验收范围
-
-要求：Ray Job RUNNING、类型身份匹配、Ready、日志可见、重复启动不重复提交、
-停止只影响本实例、恢复产生新的 Ready Job。
-生命周期测试不依赖 GPU；完整验收必须连接真实 NPU 模型并触发控制动作。
-云端验收状态见 RIDE 仓库对应结果；未运行项不得写成 PASS。
-
-## 可重复执行的验收
+以下使用旧的平铺参数，记录对应当时的提交。0.2.0 新增的 SDK 配置路径需单独做实际硬件验证。
 
 在已经运行 RIDE 的隔离云端环境中：
 
