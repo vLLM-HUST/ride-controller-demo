@@ -1,5 +1,7 @@
 # RIDE Controller Demo · 观察并发与排队
 
+按 [RIDE Controller 统一开发与验收规范](https://github.com/vLLM-HUST/ride/blob/7c5325093a2be5fd43cae23d3f7fd85c214a2cdf/docs/reference/CONTROLLER_STANDARD.md)提交。请先看[本例验收表](ACCEPTANCE.md)，区分本机结果与实机证据。
+
 两个请求同时到达，并发上限为 1。第一个还在等待后端时，第二个在哪里？这个插件把等待、执行和完成分别记入 `/status`，便于对照控制动作和实际结果。
 
 | 目标 | 从这里开始 |
@@ -22,7 +24,7 @@ python -c 'import ride.sdk as s; print(s.__file__, s.PROTOCOL_VERSION)'
 python -m unittest discover -s tests -v
 ```
 
-[测试](tests/test_demo.py) 在本机启动独立 Controller 和可暂停的 HTTP 后端，检查配置摘要与实例绑定。它让第一条请求停在后端，等到 `active=1, waiting=1` 再释放。结束时应看到 `peak_active=1, queued_total=1, completed=2, failed=0`。另一个用例覆盖旧启动方式。
+[测试](tests/test_demo.py) 在本机启动独立 Controller 和可暂停的 HTTP 后端，检查配置摘要与实例绑定。它让第一条请求停在后端，等到 `active=1, waiting=1` 再释放。结束时应看到 `peak_active=1, queued_total=1, completed=2, failed=0`。随后测试模拟 503 并核对下一条请求能成功，恢复后的计数见 after_recovery。另一个用例覆盖旧启动方式。
 
 ## 从代码到部署
 

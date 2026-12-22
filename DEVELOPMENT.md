@@ -1,8 +1,8 @@
-> 部署必须复用已有 RayCluster，不创建 Coder 模板／工作区。[统一边界规范](https://github.com/vLLM-HUST/ride/blob/main/docs/reference/DEPLOYMENT_POLICY.md)。CPU 测试仅作前置检查，真实 NPU 端到端证据见 results/npu-20261011/summary.json。
+> 当前 SDK 示例的边界见[本例验收表](ACCEPTANCE.md)。旧版实机记录只覆盖对应历史提交。部署前阅读 [RIDE 部署策略](https://github.com/vLLM-HUST/ride/blob/main/docs/reference/DEPLOYMENT_POLICY.md)。
 
-# RIDE Controller 开发规范
+# Demo 开发与部署说明
 
-本规范面向开发新 Controller 的同学。最终目标：安装一个独立 Controller 包，用
+本说明面向开发新 Controller 的同学。最终目标：安装一个独立 Controller 包，用
 `ride start controller <类型>` 将它部署到已有 Ray 集群，再统一查询状态、日志、停止和恢复。
 不要求使用 YAML，不要求实现 Web UI，也不要求 Controller 自行管理 Ray。
 
@@ -25,7 +25,7 @@ flowchart TB
 | Coder | 云端工作区和访问入口；不是 Controller 策略的一部分 |
 
 Controller 是独立进程，不一定在模型请求路径上。Request Throttling 转发请求；
-本 Demo 已增加非流式请求并发限制并转发模型请求，NPU 验收见 README。RIDE 管理 API 不承载模型请求。
+本 Demo 已增加非流式请求并发限制并转发模型请求，历史 NPU 结果见 README。RIDE 管理 API 不承载模型请求。
 
 ## 2. 一个 Controller 包需要提供什么
 
