@@ -1,6 +1,6 @@
 # RIDE Controller Demo · 观察并发与排队
 
-按 [RIDE Controller 统一开发与验收规范](https://github.com/vLLM-HUST/ride/blob/4edc019a6f993c9d2463fceea62c32d305b60908/docs/reference/CONTROLLER_STANDARD.md)提交。请先看[本例验收表](ACCEPTANCE.md)，区分本机结果与实机证据。
+按 [RIDE Controller 统一开发与验收规范](https://github.com/vLLM-HUST/ride/blob/87a50c4819a17c297df68de2ede273e98d3bffa0/docs/reference/CONTROLLER_STANDARD.md)提交。请先看[本例验收表](ACCEPTANCE.md)，区分本机结果与实机证据。
 
 两个请求同时到达，并发上限为 1。第一个还在等待后端时，第二个在哪里？这个插件把等待、执行和完成分别记入 `/status`，便于对照控制动作和实际结果。
 
