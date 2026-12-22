@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import Event, Thread
 
 from ride.registry import controller_adapter
-from ride.sdk import PeerClient
+from ride.sdk import ApiError, PeerClient
 
 
 def until(read, condition):
@@ -31,11 +31,14 @@ def until(read, condition):
 class DemoTest(unittest.TestCase):
     def test_sdk_and_queue(self):
         release = Event()
+        received = []
 
         class Model(BaseHTTPRequestHandler):
             def do_POST(self):
                 payload = self.rfile.read(int(self.headers["Content-Length"]))
-                self.send_response(200 if release.wait(7) else 503)
+                query = json.loads(payload)["q"]
+                received.append(query)
+                self.send_response(200 if release.wait(7) and query != "fail" else 503)
                 self.end_headers()
                 self.wfile.write(payload)
 
@@ -105,6 +108,22 @@ class DemoTest(unittest.TestCase):
                     (1, 1, 0),
                 )
                 print(json.dumps(status))
+                path_chat = "/v1/chat/completions"
+                with self.assertRaises(ApiError) as failure:
+                    client.post(path_chat, {"q": "fail"})
+                self.assertEqual(failure.exception.status, 503)
+                until(
+                    lambda: client.get("/status"),
+                    lambda v: v["active"] == v["waiting"] == 0 and v["failed"] == 1,
+                )
+                self.assertEqual(client.post(path_chat, {"q": "next"}), {"q": "next"})
+                final = until(
+                    lambda: client.get("/status"),
+                    lambda v: v["active"] == 0 and v["completed"] == 3,
+                )
+                self.assertEqual(received[2:], ["fail", "next"])
+                self.assertEqual((final["failed"], final["waiting"]), (1, 0))
+                print(json.dumps({"after_recovery": final, "backend_requests": received}))
             finally:
                 process.terminate()
                 process.wait(timeout=5)
